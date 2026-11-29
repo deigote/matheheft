@@ -26,6 +26,7 @@
       state={...defaults(),...saved};
       state.answers=Object.fromEntries(Object.entries(saved.answers||{}).filter(([,v])=>typeof v==='string'&&v.length<=100));
       state.notes=Object.fromEntries(Object.entries(saved.notes||{}).filter(([,v])=>typeof v==='string'));
+      for(const [id,value] of Object.entries(state.answers))if(/^3mul-\d+-[nd]$/.test(id)&&!(id in state.notes))state.notes[id]=value;
       state.rectangle=Array.isArray(saved.rectangle)?[...new Set(saved.rectangle.filter(n=>Number.isInteger(n)&&n>=0&&n<36&&!([0,1,2,12,13,14].includes(n))))]:[];
       state.rectangleDone=saved.rectangleDone===true;
       state.chocolate=Array.from({length:24},(_,i)=>Number.isInteger(saved.chocolate?.[i])&&saved.chocolate[i]>=0&&saved.chocolate[i]<=8?saved.chocolate[i]:0);
@@ -62,14 +63,15 @@
   }
   function multiplicationContent() {
     const operand=value=>{const parts=value.split(' ');return parts.length===2?`<span class="mixed-operand">${parts[0]} ${fraction(parts[1])}</span>`:fraction(value);};
-    return `<div class="notation-note"><span aria-hidden="true">✎</span><div><strong>Erst kürzen, dann multiplizieren</strong><p>Wandle gemischte Zahlen zuerst in unechte Brüche um. Zerlege Zähler und Nenner in passende Faktoren oder Primfaktoren. Kürze gemeinsame Faktoren oben und unten. Trage die übrigen Faktoren ein und berechne erst dann das Ergebnis.</p><p>Du kannst Produkte mit ·, × oder * schreiben, zum Beispiel 2 · 3 · 5. Auch zusammengefasste Faktoren sind erlaubt. Bleibt kein Faktor übrig, schreibe 1.</p></div></div>`+
+    return `<div class="notation-note"><span aria-hidden="true">✎</span><div><strong>Erst kürzen, dann multiplizieren</strong><p>Vorher zu kürzen macht das Multiplizieren oft leichter. Du kannst gemeinsame Faktoren oder Primfaktoren suchen, Zähler und Nenner durch dieselbe Zahl teilen oder im Kopf rechnen. Wähle deinen eigenen Rechenweg.</p><p>Nur das vollständig gekürzte Ergebnis wird geprüft. Notizen und Faktoren sind freiwillige Rechenhilfen und werden nicht bewertet.</p></div></div>`+
       multiplicationTasks.map(([a,b,answer],i)=>{
-        const [n,d]=answer.split('/'),prefix=`3mul-${i}`;
-        return task(i+1,'Kürze vor dem Multiplizieren.',`<div class="multiplication-question">${operand(a)} <span>·</span> ${operand(b)}</div>
+        const prefix=`3mul-${i}`;
+        const optionalFactor=(part,label)=>`<label><span>${label}</span><span class="answer-wrap"><input type="text" data-note="${prefix}-${part}" aria-label="Multiplikation ${i+1}: ${label}, freiwillige Notiz" placeholder="z. B. 2 · 3" value="${escape(state.notes[`${prefix}-${part}`]||'')}"></span></label>`;
+        return task(i+1,'Multipliziere und kürze vollständig.',`<div class="multiplication-question">${operand(a)} <span>·</span> ${operand(b)}</div>
           <details class="notes factor-notes"><summary>Zerlegung und Kürzschritte <span>(freiwillig)</span></summary><label class="sr-only" for="note-${prefix}">Aufgabe ${i+1}: Zerlegung in Faktoren und Kürzschritte</label><textarea class="scratchpad" id="note-${prefix}" data-note="${prefix}" rows="3" placeholder="Zähler: … · …
 Nenner: … · …
-Gemeinsame Faktoren: …">${escape(state.notes[prefix]||'')}</textarea></details>
-          <div class="factor-work"><div><p class="factor-step">1. Übrige Faktoren nach vollständigem Kürzen</p><div class="factor-inputs"><label><span>Zähler</span>${input(`${prefix}-n`,n,'product',`Multiplikation ${i+1}: übrige Faktoren im Zähler`)}</label><label><span>Nenner</span>${input(`${prefix}-d`,d,'product',`Multiplikation ${i+1}: übrige Faktoren im Nenner`)}</label></div></div><div><p class="factor-step">2. Ergebnis als vollständig gekürzter Bruch</p>${input(`${prefix}-r`,answer,'reduced',`Multiplikation ${i+1}: Ergebnis als vollständig gekürzter Bruch`)}</div></div>`);
+Gemeinsame Faktoren: …">${escape(state.notes[prefix]||'')}</textarea><p class="factor-step">Faktoren als Rechenhilfe (freiwillig, ohne Prüfung)</p><div class="factor-inputs">${optionalFactor('n','Zähler')}${optionalFactor('d','Nenner')}</div></details>
+          <div class="factor-work"><div><p class="factor-step">Ergebnis als vollständig gekürzter Bruch</p>${input(`${prefix}-r`,answer,'reduced',`Multiplikation ${i+1}: Ergebnis als vollständig gekürzter Bruch`)}</div></div>`);
       }).join('');
   }
   function renderContent() {
@@ -121,7 +123,7 @@ Gemeinsame Faktoren: …">${escape(state.notes[prefix]||'')}</textarea></details
   function totalFor(section) {return fields.filter(f=>f.section===section).length+(!isAddition()&&section===3?2:0);}
   function clearResult() {delete sectionResults[activeSection];if(!result)return;result=null;document.querySelectorAll('.is-correct,.is-incorrect').forEach(e=>e.classList.remove('is-correct','is-incorrect'));document.querySelectorAll('[aria-invalid]').forEach(e=>e.removeAttribute('aria-invalid'));document.querySelectorAll('.field-feedback,.special-feedback').forEach(e=>e.textContent='');document.getElementById('results')?.replaceChildren();}
   function home() {
-    const cards=[{id:additionId,date:'2026-11-15',label:'15. NOV. 2026',title:'Mit Brüchen rechnen',description:'Brüche und gemischte Zahlen addieren. Vor dem Multiplizieren Faktoren zerlegen und kürzen.',chapters:3,total:36,ids:[...additionTasks.map((_,i)=>`1sum-${i}`),...mixedAdditionTasks.map((_,i)=>`2sum-${i}`),...multiplicationTasks.flatMap((_,i)=>['n','d','r'].map(part=>`3mul-${i}-${part}`))]},{id:'repaso-6',date:'2026-11-05',label:'5. NOV. 2026',title:'Brüche und Dezimalzahlen',description:'Brüche vergleichen, kürzen und Anteile berechnen. Dazu Zahlengeraden, Dezimalzahlen und periodische Divisionen.',chapters:7,total:106}].map(sheet=>{
+    const cards=[{id:additionId,date:'2026-11-15',label:'15. NOV. 2026',title:'Mit Brüchen rechnen',description:'Brüche und gemischte Zahlen addieren. Vor dem Multiplizieren Faktoren zerlegen und kürzen.',chapters:3,total:20,ids:[...additionTasks.map((_,i)=>`1sum-${i}`),...mixedAdditionTasks.map((_,i)=>`2sum-${i}`),...multiplicationTasks.map((_,i)=>`3mul-${i}-r`)]},{id:'repaso-6',date:'2026-11-05',label:'5. NOV. 2026',title:'Brüche und Dezimalzahlen',description:'Brüche vergleichen, kürzen und Anteile berechnen. Dazu Zahlengeraden, Dezimalzahlen und periodische Divisionen.',chapters:7,total:106}].map(sheet=>{
       let saved={};try{saved=JSON.parse(localStorage.getItem(storageKey(sheet.id))||'{}')||{};}catch{}
       const answers=saved.answers||{};
       const done=sheet.id===additionId?sheet.ids.filter(id=>String(answers[id]||'').trim()).length:Object.values(answers).filter(v=>typeof v==='string'&&v.trim()).length+Number(saved.rectangleDone===true)+Number(Array.isArray(saved.chocolate)&&saved.chocolate.length===24&&saved.chocolate.every(Boolean));
