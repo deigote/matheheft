@@ -69,4 +69,4 @@ La comprobación por sección permite recibir feedback al terminar cada capítul
 
 Segunda sección (`#brueche-addieren/2`): cuatro sumas de un número mixto y una fracción, con respuesta como fracción impropia completamente simplificada. Corrección independiente al completar las cuatro.
 
-Tercera sección (`#brueche-addieren/3`, añadida el 29-11-2026): ocho multiplicaciones con cancelación previa, incluidas dos con números mixtos. Se guardan notas libres de descomposición; se verifican los factores restantes de numerador y denominador (productos con ·, × o *) y la fracción final reducida. Admite distintas agrupaciones de factores. Conserva las respuestas de las secciones anteriores.
+Tercera sección (`#brueche-addieren/3`, añadida el 29-11-2026): ocho multiplicaciones con cancelación previa, incluidas dos con números mixtos. El método es libre: solo se exige y corrige la fracción final reducida. Las notas de descomposición y casillas de factores son ayudas opcionales sin evaluar. Los factores guardados con la versión anterior se conservan como notas. Conserva las respuestas de las secciones anteriores.
