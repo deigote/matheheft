@@ -5,6 +5,7 @@
   const additionId='brueche-addieren';
   const additionTasks=[['1/3','1/4','7/12'],['1/6','1/10','4/15'],['2/5','1/6','17/30'],['1/6','3/10','7/15'],['3/8','1/3','17/24'],['5/6','3/10','17/15'],['1/6','1/4','5/12'],['1/10','1/14','6/35']];
   const mixedAdditionTasks=[['1','1/2','3/4','9/4'],['2','2/3','5/6','7/2'],['1','3/4','2/5','43/20'],['3','1/6','7/10','58/15']];
+  const multiplicationTasks=[['3/8','7/15','7/40'],['2/9','3/4','1/6'],['5/6','12/25','2/5'],['20/21','7/10','2/3'],['18/49','21/36','3/14'],['60/169','65/144','25/156'],['3 1/3','4/5','8/3'],['2 1/4','3 1/3','15/2']];
   const reviewTitles=['Brüche vergleichen und ordnen','Kürzen und Erweitern','Anteile berechnen','Dezimalzahlen auf der Zahlengeraden','Bruch und Dezimalzahl','Dezimalzahlen vergleichen und ordnen','Brüche in Dezimalzahlen umwandeln'];
   const reviewShortTitles=['Brüche vergleichen','Kürzen und Erweitern','Anteile berechnen','Zahlengeraden','Brüche und Dezimalzahlen','Dezimalzahlen vergleichen','Division und Perioden'];
   let titles=reviewTitles,shortTitles=reviewShortTitles;
@@ -46,7 +47,7 @@
     const section=Number(id[0]);fields.push({id,answer,type,section});
     const inputmode=['integer','number'].includes(type)?'decimal':'text';
     const control=type==='symbol'?`<select id="${id}" data-answer="${id}" aria-label="${escape(label)}"><option value="">?</option>${['<','>','='].map(v=>`<option value="${escape(v)}" ${state.answers[id]===v?'selected':''}>${escape(v)}</option>`).join('')}</select>`:
-      `<input id="${id}" data-answer="${id}" type="text" inputmode="${inputmode}" autocomplete="off" spellcheck="false" maxlength="80" aria-label="${escape(label)}" aria-describedby="feedback-${id}" value="${escape(state.answers[id]||'')}" placeholder="${type==='fraction'||type==='reduced'?'a/b':type==='mixed'?'a b/c':'…'}">`;
+      `<input id="${id}" data-answer="${id}" type="text" inputmode="${inputmode}" autocomplete="off" spellcheck="false" maxlength="80" aria-label="${escape(label)}" aria-describedby="feedback-${id}" value="${escape(state.answers[id]||'')}" placeholder="${type==='fraction'||type==='reduced'?'a/b':type==='mixed'?'a b/c':type==='product'?'z. B. 2 · 3':'…'}">`;
     return `<span class="answer-wrap ${type==='symbol'?'symbol':''}" data-wrap="${id}">${control}${unit?`<span class="unit">${unit}</span>`:''}<span class="field-feedback" id="feedback-${id}"></span></span>`;
   }
   function selectType(id,answer,label) {
@@ -59,10 +60,22 @@
   function order(prefix,values,answers,type) {
     return `<div class="order-exercise"><p class="given-values" lang="de">${values.map(display).join('<span class="dot-separator">·</span>')}</p><div class="order-inputs">${answers.map((a,i)=>(i?'<span class="less-sign">&lt;</span>':'')+input(`${prefix}-${i}`,a,type,`${prefix}: Position ${i+1}, aufsteigend`)).join('')}</div></div>`;
   }
+  function multiplicationContent() {
+    const operand=value=>{const parts=value.split(' ');return parts.length===2?`<span class="mixed-operand">${parts[0]} ${fraction(parts[1])}</span>`:fraction(value);};
+    return `<div class="notation-note"><span aria-hidden="true">✎</span><div><strong>Erst kürzen, dann multiplizieren</strong><p>Wandle gemischte Zahlen zuerst in unechte Brüche um. Zerlege Zähler und Nenner in passende Faktoren oder Primfaktoren. Kürze gemeinsame Faktoren oben und unten. Trage die übrigen Faktoren ein und berechne erst dann das Ergebnis.</p><p>Du kannst Produkte mit ·, × oder * schreiben, zum Beispiel 2 · 3 · 5. Auch zusammengefasste Faktoren sind erlaubt. Bleibt kein Faktor übrig, schreibe 1.</p></div></div>`+
+      multiplicationTasks.map(([a,b,answer],i)=>{
+        const [n,d]=answer.split('/'),prefix=`3mul-${i}`;
+        return task(i+1,'Kürze vor dem Multiplizieren.',`<div class="multiplication-question">${operand(a)} <span>·</span> ${operand(b)}</div>
+          <details class="notes factor-notes"><summary>Zerlegung und Kürzschritte <span>(freiwillig)</span></summary><label class="sr-only" for="note-${prefix}">Aufgabe ${i+1}: Zerlegung in Faktoren und Kürzschritte</label><textarea class="scratchpad" id="note-${prefix}" data-note="${prefix}" rows="3" placeholder="Zähler: … · …
+Nenner: … · …
+Gemeinsame Faktoren: …">${escape(state.notes[prefix]||'')}</textarea></details>
+          <div class="factor-work"><div><p class="factor-step">1. Übrige Faktoren nach vollständigem Kürzen</p><div class="factor-inputs"><label><span>Zähler</span>${input(`${prefix}-n`,n,'product',`Multiplikation ${i+1}: übrige Faktoren im Zähler`)}</label><label><span>Nenner</span>${input(`${prefix}-d`,d,'product',`Multiplikation ${i+1}: übrige Faktoren im Nenner`)}</label></div></div><div><p class="factor-step">2. Ergebnis als vollständig gekürzter Bruch</p>${input(`${prefix}-r`,answer,'reduced',`Multiplikation ${i+1}: Ergebnis als vollständig gekürzter Bruch`)}</div></div>`);
+      }).join('');
+  }
   function renderContent() {
     fields.length=0;
     if(isAddition())return [task('a','Addiere die Brüche und kürze das Ergebnis vollständig.',rows(additionTasks.map(([a,b,answer],i)=>row(i+1,`${fraction(a)} + ${fraction(b)} = ${input(`1sum-${i}`,answer,'reduced',`Aufgabe ${i+1}: ${a} plus ${b}, vollständig gekürzt`)}`))),'Finde einen gemeinsamen Nenner. Manche Ergebnisse lassen sich kürzen, andere nicht. Schreibe deine Antwort als Bruch a/b, auch wenn sie größer als 1 ist.'),
-      task('a','Addiere die gemischte Zahl und den Bruch.',rows(mixedAdditionTasks.map(([whole,a,b,answer],i)=>row(i+1,`${whole} ${fraction(a)} + ${fraction(b)} = ${input(`2sum-${i}`,answer,'reduced',`Aufgabe ${i+1}: ${whole} ${a} plus ${b}, als vollständig gekürzter unechter Bruch`)}`))),'Schreibe das Ergebnis als unechten Bruch a/b und kürze vollständig. Gib keine gemischte Zahl ein.')];
+      task('a','Addiere die gemischte Zahl und den Bruch.',rows(mixedAdditionTasks.map(([whole,a,b,answer],i)=>row(i+1,`${whole} ${fraction(a)} + ${fraction(b)} = ${input(`2sum-${i}`,answer,'reduced',`Aufgabe ${i+1}: ${whole} ${a} plus ${b}, als vollständig gekürzter unechter Bruch`)}`))),'Schreibe das Ergebnis als unechten Bruch a/b und kürze vollständig. Gib keine gemischte Zahl ein.'), multiplicationContent()];
     const sections=[];
     const compares=[['4/7','5/7','<'],['3/5','9/15','='],['5/8','2/3','<'],['7/9','3/4','>'],['5/6','8/10','>'],['3/10','1/3','<'],['7/12','2/3','<'],['4/9','8/18','=']];
     sections.push(task('a','Setze jeweils das richtige Zeichen <, > oder = ein.',rows(compares.map(([a,b,c],i)=>row(i+1,`${fraction(a)}${input(`1a-${i}`,c,'symbol',`1a, ${i+1}: ${a} verglichen mit ${b}`)}${fraction(b)}`))))+
@@ -108,7 +121,7 @@
   function totalFor(section) {return fields.filter(f=>f.section===section).length+(!isAddition()&&section===3?2:0);}
   function clearResult() {delete sectionResults[activeSection];if(!result)return;result=null;document.querySelectorAll('.is-correct,.is-incorrect').forEach(e=>e.classList.remove('is-correct','is-incorrect'));document.querySelectorAll('[aria-invalid]').forEach(e=>e.removeAttribute('aria-invalid'));document.querySelectorAll('.field-feedback,.special-feedback').forEach(e=>e.textContent='');document.getElementById('results')?.replaceChildren();}
   function home() {
-    const cards=[{id:additionId,date:'2026-11-15',label:'15. NOV. 2026',title:'Brüche addieren',description:'Einen gemeinsamen Nenner finden, Brüche addieren und Ergebnisse vollständig kürzen.',chapters:2,total:12,ids:[...additionTasks.map((_,i)=>`1sum-${i}`),...mixedAdditionTasks.map((_,i)=>`2sum-${i}`)]},{id:'repaso-6',date:'2026-11-05',label:'5. NOV. 2026',title:'Brüche und Dezimalzahlen',description:'Brüche vergleichen, kürzen und Anteile berechnen. Dazu Zahlengeraden, Dezimalzahlen und periodische Divisionen.',chapters:7,total:106}].map(sheet=>{
+    const cards=[{id:additionId,date:'2026-11-15',label:'15. NOV. 2026',title:'Mit Brüchen rechnen',description:'Brüche und gemischte Zahlen addieren. Vor dem Multiplizieren Faktoren zerlegen und kürzen.',chapters:3,total:36,ids:[...additionTasks.map((_,i)=>`1sum-${i}`),...mixedAdditionTasks.map((_,i)=>`2sum-${i}`),...multiplicationTasks.flatMap((_,i)=>['n','d','r'].map(part=>`3mul-${i}-${part}`))]},{id:'repaso-6',date:'2026-11-05',label:'5. NOV. 2026',title:'Brüche und Dezimalzahlen',description:'Brüche vergleichen, kürzen und Anteile berechnen. Dazu Zahlengeraden, Dezimalzahlen und periodische Divisionen.',chapters:7,total:106}].map(sheet=>{
       let saved={};try{saved=JSON.parse(localStorage.getItem(storageKey(sheet.id))||'{}')||{};}catch{}
       const answers=saved.answers||{};
       const done=sheet.id===additionId?sheet.ids.filter(id=>String(answers[id]||'').trim()).length:Object.values(answers).filter(v=>typeof v==='string'&&v.trim()).length+Number(saved.rectangleDone===true)+Number(Array.isArray(saved.chocolate)&&saved.chocolate.length===24&&saved.chocolate.every(Boolean));
@@ -121,7 +134,7 @@
   }
   function worksheet() {
     document.title=`${activeSection}. ${shortTitles[activeSection-1]} · Mein Matheheft`;
-    document.getElementById('main').innerHTML=`<div class="workspace"><aside class="sidebar"><a class="back-link" href="#">← Alle Übungsblätter</a><p class="eyebrow">MATHEMATIK · KLASSE 6</p><h1>${isAddition()?'Brüche<br>addieren':'Brüche und<br>Dezimalzahlen'}</h1><p class="sidebar-date">Übungsblatt vom ${isAddition()?'15.':'5.'} November 2026</p><nav class="section-nav" aria-label="Kapitel des Übungsblatts">${shortTitles.map((t,i)=>`<a href="#${sheetId}/${i+1}" data-nav="${i+1}" ${activeSection===i+1?'aria-current="step"':''}><span class="section-number">${i+1}</span><span>${t}</span><span class="section-status" data-section-status="${i+1}"></span></a>`).join('')}</nav><div class="sidebar-progress"><div><strong>Dein Fortschritt</strong><span id="progress-count"></span></div><progress id="worksheet-progress" max="${total}" value="0" aria-label="Ausgefüllte Antworten"></progress><p id="progress-caption"></p></div><button class="text-button reset-button" data-reset>↺ Alles löschen</button></aside><div class="worksheet-body"><div class="worksheet-topline"><span>${isAddition()?'BRUCHRECHNUNG · ADDITION':'WIEDERHOLUNG · BRÜCHE & DEZIMALZAHLEN'}</span><span id="section-counter"></span></div>${contents.map((c,i)=>`<section class="section-panel" id="section-${i+1}" data-section="${i+1}" ${i+1!==activeSection?'hidden':''} aria-labelledby="heading-${i+1}"><div class="section-heading"><span class="large-section-number">${String(i+1).padStart(2,'0')}</span><div><p class="eyebrow">KAPITEL ${i+1} VON ${titles.length}</p><h2 id="heading-${i+1}" lang="de" tabindex="-1">${titles[i]}</h2></div></div>${c}${i!==6?`<details class="notes"><summary>✎ Platz für meine Gedanken <span>(freiwillig)</span></summary><label class="sr-only" for="note-${i+1}">Notizen zu Kapitel ${i+1}</label><textarea class="scratchpad" id="note-${i+1}" data-note="${i+1}" rows="4" placeholder="Rechenwege, Ideen, Zwischenschritte…">${escape(state.notes[i+1]||'')}</textarea></details>`:''}</section>`).join('')}<div class="section-pagination"><a class="button secondary" id="previous-section">← Zurück</a><span id="pagination-status"></span><a class="button secondary" id="next-section">Weiter →</a></div><section id="results" aria-live="polite"></section><div class="check-bar"><div><strong id="check-title">Jeder Schritt zählt.</strong><p id="check-hint"></p></div><button class="button primary" id="check-all" disabled>Kapitel prüfen <span aria-hidden="true">✓</span></button></div></div></div>`;
+    document.getElementById('main').innerHTML=`<div class="workspace"><aside class="sidebar"><a class="back-link" href="#">← Alle Übungsblätter</a><p class="eyebrow">MATHEMATIK · KLASSE 6</p><h1>${isAddition()?'Mit Brüchen<br>rechnen':'Brüche und<br>Dezimalzahlen'}</h1><p class="sidebar-date">Übungsblatt vom ${isAddition()?'15.':'5.'} November 2026</p><nav class="section-nav" aria-label="Kapitel des Übungsblatts">${shortTitles.map((t,i)=>`<a href="#${sheetId}/${i+1}" data-nav="${i+1}" ${activeSection===i+1?'aria-current="step"':''}><span class="section-number">${i+1}</span><span>${t}</span><span class="section-status" data-section-status="${i+1}"></span></a>`).join('')}</nav><div class="sidebar-progress"><div><strong>Dein Fortschritt</strong><span id="progress-count"></span></div><progress id="worksheet-progress" max="${total}" value="0" aria-label="Ausgefüllte Antworten"></progress><p id="progress-caption"></p></div><button class="text-button reset-button" data-reset>↺ Alles löschen</button></aside><div class="worksheet-body"><div class="worksheet-topline"><span>${isAddition()?'BRUCHRECHNUNG · ÜBUNGEN':'WIEDERHOLUNG · BRÜCHE & DEZIMALZAHLEN'}</span><span id="section-counter"></span></div>${contents.map((c,i)=>`<section class="section-panel" id="section-${i+1}" data-section="${i+1}" ${i+1!==activeSection?'hidden':''} aria-labelledby="heading-${i+1}"><div class="section-heading"><span class="large-section-number">${String(i+1).padStart(2,'0')}</span><div><p class="eyebrow">KAPITEL ${i+1} VON ${titles.length}</p><h2 id="heading-${i+1}" lang="de" tabindex="-1">${titles[i]}</h2></div></div>${c}${i!==6?`<details class="notes"><summary>✎ Platz für meine Gedanken <span>(freiwillig)</span></summary><label class="sr-only" for="note-${i+1}">Notizen zu Kapitel ${i+1}</label><textarea class="scratchpad" id="note-${i+1}" data-note="${i+1}" rows="4" placeholder="Rechenwege, Ideen, Zwischenschritte…">${escape(state.notes[i+1]||'')}</textarea></details>`:''}</section>`).join('')}<div class="section-pagination"><a class="button secondary" id="previous-section">← Zurück</a><span id="pagination-status"></span><a class="button secondary" id="next-section">Weiter →</a></div><section id="results" aria-live="polite"></section><div class="check-bar"><div><strong id="check-title">Jeder Schritt zählt.</strong><p id="check-hint"></p></div><button class="button primary" id="check-all" disabled>Kapitel prüfen <span aria-hidden="true">✓</span></button></div></div></div>`;
     // contents are cached markup; restore the latest values after every route render.
     document.querySelectorAll('[data-answer]').forEach(e=>e.value=state.answers[e.dataset.answer]||'');
     document.querySelectorAll('[data-note]').forEach(e=>e.value=state.notes[e.dataset.note]||'');
@@ -133,11 +146,11 @@
   function route() {
     const match=location.hash.match(/^#(repaso-6|brueche-addieren)\/([1-7])$/);
     if(!match){home();return;}
-    if(match[1]===additionId&&!['1','2'].includes(match[2])){home();return;}
+    if(match[1]===additionId&&!['1','2','3'].includes(match[2])){home();return;}
     if(sheetId!==match[1]){
       sheetId=match[1];STORAGE_KEY=storageKey(sheetId);
-      titles=isAddition()?['Brüche mit verschiedenen Nennern addieren','Gemischte Zahlen und Brüche addieren']:reviewTitles;
-      shortTitles=isAddition()?['Brüche addieren','Gemischte Zahlen addieren']:reviewShortTitles;
+      titles=isAddition()?['Brüche mit verschiedenen Nennern addieren','Gemischte Zahlen und Brüche addieren','Vor dem Multiplizieren kürzen']:reviewTitles;
+      shortTitles=isAddition()?['Brüche addieren','Gemischte Zahlen addieren','Brüche multiplizieren']:reviewShortTitles;
       loadState();sectionResults={};result=null;
     }
     contents=renderContent();total=fields.length+(isAddition()?0:2);
@@ -186,7 +199,7 @@
   function verify() {
     if(completed(activeSection)!==totalFor(activeSection))return;
     result={};fields.filter(f=>f.section===activeSection).forEach(f=>result[f.id]=PracticeMath.check(state.answers[f.id],f.answer,f.type));
-    if(activeSection===3){result.rectangle=PracticeMath.rectangle(state.rectangle);result.chocolate=PracticeMath.chocolate(state.chocolate);}
+    if(!isAddition()&&activeSection===3){result.rectangle=PracticeMath.rectangle(state.rectangle);result.chocolate=PracticeMath.chocolate(state.chocolate);}
     sectionResults[activeSection]=result;
     showResults();document.getElementById('results').scrollIntoView({behavior:'smooth',block:'center'});
   }
@@ -199,7 +212,7 @@
       wrap.querySelector('input,select').setAttribute('aria-invalid',!ok);
       wrap.querySelector('.field-feedback').textContent=ok?'✓ Richtig':'↺ Prüfen';
     });
-    if(activeSection===3)for(const id of ['rectangle','chocolate']) {const el=document.getElementById(`${id}-feedback`);el.textContent=result[id]?'✓ Richtig!':'↺ Überprüfe diese Zeichnung und versuche es noch einmal.';el.className=`special-feedback ${result[id]?'is-correct':'is-incorrect'}`;}
+    if(!isAddition()&&activeSection===3)for(const id of ['rectangle','chocolate']) {const el=document.getElementById(`${id}-feedback`);el.textContent=result[id]?'✓ Richtig!':'↺ Überprüfe diese Zeichnung und versuche es noch einmal.';el.className=`special-feedback ${result[id]?'is-correct':'is-incorrect'}`;}
     if(activeSection===4)for(const id of ['a','b']){const wrong=lineConfig[id].targets.filter((v,i)=>!result[`4${id}-${i}`]);const el=document.getElementById(`line-feedback-${id}`);el.textContent=wrong.length?`↺ Überprüfe die Position von: ${wrong.map(decimal).join(' · ')}.`:'✓ Alle Zahlen sind richtig eingetragen.';el.className=`special-feedback ${wrong.length?'is-incorrect':'is-correct'}`;}
     const right=Object.values(result).filter(Boolean).length;
 
