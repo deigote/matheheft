@@ -34,3 +34,9 @@ test('chocolate must allocate exactly three pieces to each of eight friends',()=
   assert.equal(math.chocolate(Array(24).fill(1)),false);
   assert.equal(math.chocolate(fair.map((x,i)=>i===0?0:x)),false);
 });
+
+test('remaining factors accept different groupings without evaluating expressions',()=>{
+  for(const value of ['2 · 3 · 5','6*5','5 × 6','30',' 2 x 15 '])assert.ok(math.check(value,'30','product'),value);
+  assert.ok(math.check('1','1','product'));
+  for(const value of ['','0','-30','3+27','2/3','2**3','2 ·','1.5*20','2(15)','2*10','alert(1)'])assert.equal(math.check(value,'30','product'),false,value);
+});

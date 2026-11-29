@@ -31,6 +31,11 @@
   function equal(a,b) {const x=parse(a),y=parse(b); return !!x&&!!y&&x.n===y.n&&x.d===y.d;}
   function check(value,expected,type='number') {
     const s=String(value).trim().replace(/−/g,'-').replace(/\s*\/\s*/g,'/');
+    if(type==='product') {
+      if(s.length>80||!/^\d+(?:\s*[·×*x]\s*\d+)*$/.test(s))return false;
+      const factors=s.split(/\s*[·×*x]\s*/).map(BigInt);
+      return factors.every(n=>n>0n)&&factors.reduce((a,b)=>a*b,1n)===BigInt(expected);
+    }
     if(type==='symbol'||type==='text') return s===expected;
     if(type==='fraction'||type==='reduced') {
       const m=s.match(/^(-?\d+)\/(\d+)$/); if(!m||!equal(s,expected))return false;
