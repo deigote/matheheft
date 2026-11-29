@@ -77,7 +77,9 @@ Gemeinsame Faktoren: …">${escape(state.notes[prefix]||'')}</textarea><p class=
   function renderContent() {
     fields.length=0;
     if(isAddition())return [task('a','Addiere die Brüche und kürze das Ergebnis vollständig.',rows(additionTasks.map(([a,b,answer],i)=>row(i+1,`${fraction(a)} + ${fraction(b)} = ${input(`1sum-${i}`,answer,'reduced',`Aufgabe ${i+1}: ${a} plus ${b}, vollständig gekürzt`)}`))),'Finde einen gemeinsamen Nenner. Manche Ergebnisse lassen sich kürzen, andere nicht. Schreibe deine Antwort als Bruch a/b, auch wenn sie größer als 1 ist.'),
-      task('a','Addiere die gemischte Zahl und den Bruch.',rows(mixedAdditionTasks.map(([whole,a,b,answer],i)=>row(i+1,`${whole} ${fraction(a)} + ${fraction(b)} = ${input(`2sum-${i}`,answer,'reduced',`Aufgabe ${i+1}: ${whole} ${a} plus ${b}, als vollständig gekürzter unechter Bruch`)}`))),'Schreibe das Ergebnis als unechten Bruch a/b und kürze vollständig. Gib keine gemischte Zahl ein.'), multiplicationContent()];
+      task('a','Addiere die gemischte Zahl und den Bruch.',rows(mixedAdditionTasks.map(([whole,a,b,answer],i)=>row(i+1,`${whole} ${fraction(a)} + ${fraction(b)} = ${input(`2sum-${i}`,answer,'reduced',`Aufgabe ${i+1}: ${whole} ${a} plus ${b}, als vollständig gekürzter unechter Bruch`)}`))),'Schreibe das Ergebnis als unechten Bruch a/b und kürze vollständig. Gib keine gemischte Zahl ein.'), multiplicationContent(),
+      task('a','Saft für das Schulfest',`<p>Für eine Kanne Fruchtpunsch braucht die Klasse 1 ${fraction('3/4')} Liter Apfelsaft. Für das Schulfest bereitet sie 6 gleich große Kannen nach diesem Rezept zu.</p><p>Wie viele Liter Apfelsaft braucht die Klasse insgesamt?</p>${input('4story-juice','21/2','number','Sachaufgabe a: Apfelsaft insgesamt in Litern','Liter')}`)+
+      task('b','Wie lange dauert der Unterricht?',`<p>Eine Klasse hat in einer Woche 32 Unterrichtsstunden. Jede Unterrichtsstunde dauert eine Dreiviertelstunde. Die Pausen werden nicht mitgerechnet.</p><p>Wie vielen Zeitstunden entspricht die gesamte Unterrichtszeit dieser Woche?</p>${input('4story-time','24','number','Sachaufgabe b: Unterrichtszeit in Zeitstunden','Zeitstunden')}`)];
     const sections=[];
     const compares=[['4/7','5/7','<'],['3/5','9/15','='],['5/8','2/3','<'],['7/9','3/4','>'],['5/6','8/10','>'],['3/10','1/3','<'],['7/12','2/3','<'],['4/9','8/18','=']];
     sections.push(task('a','Setze jeweils das richtige Zeichen <, > oder = ein.',rows(compares.map(([a,b,c],i)=>row(i+1,`${fraction(a)}${input(`1a-${i}`,c,'symbol',`1a, ${i+1}: ${a} verglichen mit ${b}`)}${fraction(b)}`))))+
@@ -123,7 +125,7 @@ Gemeinsame Faktoren: …">${escape(state.notes[prefix]||'')}</textarea><p class=
   function totalFor(section) {return fields.filter(f=>f.section===section).length+(!isAddition()&&section===3?2:0);}
   function clearResult() {delete sectionResults[activeSection];if(!result)return;result=null;document.querySelectorAll('.is-correct,.is-incorrect').forEach(e=>e.classList.remove('is-correct','is-incorrect'));document.querySelectorAll('[aria-invalid]').forEach(e=>e.removeAttribute('aria-invalid'));document.querySelectorAll('.field-feedback,.special-feedback').forEach(e=>e.textContent='');document.getElementById('results')?.replaceChildren();}
   function home() {
-    const cards=[{id:additionId,date:'2026-11-15',label:'15. NOV. 2026',title:'Mit Brüchen rechnen',description:'Brüche und gemischte Zahlen addieren. Vor dem Multiplizieren Faktoren zerlegen und kürzen.',chapters:3,total:20,ids:[...additionTasks.map((_,i)=>`1sum-${i}`),...mixedAdditionTasks.map((_,i)=>`2sum-${i}`),...multiplicationTasks.map((_,i)=>`3mul-${i}-r`)]},{id:'repaso-6',date:'2026-11-05',label:'5. NOV. 2026',title:'Brüche und Dezimalzahlen',description:'Brüche vergleichen, kürzen und Anteile berechnen. Dazu Zahlengeraden, Dezimalzahlen und periodische Divisionen.',chapters:7,total:106}].map(sheet=>{
+    const cards=[{id:additionId,date:'2026-11-15',label:'15. NOV. 2026',title:'Mit Brüchen rechnen',description:'Brüche und gemischte Zahlen addieren. Vor dem Multiplizieren Faktoren zerlegen und kürzen.',chapters:4,total:22,ids:[...additionTasks.map((_,i)=>`1sum-${i}`),...mixedAdditionTasks.map((_,i)=>`2sum-${i}`),...multiplicationTasks.map((_,i)=>`3mul-${i}-r`),'4story-juice','4story-time']},{id:'repaso-6',date:'2026-11-05',label:'5. NOV. 2026',title:'Brüche und Dezimalzahlen',description:'Brüche vergleichen, kürzen und Anteile berechnen. Dazu Zahlengeraden, Dezimalzahlen und periodische Divisionen.',chapters:7,total:106}].map(sheet=>{
       let saved={};try{saved=JSON.parse(localStorage.getItem(storageKey(sheet.id))||'{}')||{};}catch{}
       const answers=saved.answers||{};
       const done=sheet.id===additionId?sheet.ids.filter(id=>String(answers[id]||'').trim()).length:Object.values(answers).filter(v=>typeof v==='string'&&v.trim()).length+Number(saved.rectangleDone===true)+Number(Array.isArray(saved.chocolate)&&saved.chocolate.length===24&&saved.chocolate.every(Boolean));
@@ -148,11 +150,11 @@ Gemeinsame Faktoren: …">${escape(state.notes[prefix]||'')}</textarea><p class=
   function route() {
     const match=location.hash.match(/^#(repaso-6|brueche-addieren)\/([1-7])$/);
     if(!match){home();return;}
-    if(match[1]===additionId&&!['1','2','3'].includes(match[2])){home();return;}
+    if(match[1]===additionId&&!['1','2','3','4'].includes(match[2])){home();return;}
     if(sheetId!==match[1]){
       sheetId=match[1];STORAGE_KEY=storageKey(sheetId);
-      titles=isAddition()?['Brüche mit verschiedenen Nennern addieren','Gemischte Zahlen und Brüche addieren','Vor dem Multiplizieren kürzen']:reviewTitles;
-      shortTitles=isAddition()?['Brüche addieren','Gemischte Zahlen addieren','Brüche multiplizieren']:reviewShortTitles;
+      titles=isAddition()?['Brüche mit verschiedenen Nennern addieren','Gemischte Zahlen und Brüche addieren','Vor dem Multiplizieren kürzen','Sachaufgaben im Alltag']:reviewTitles;
+      shortTitles=isAddition()?['Brüche addieren','Gemischte Zahlen addieren','Brüche multiplizieren','Sachaufgaben']:reviewShortTitles;
       loadState();sectionResults={};result=null;
     }
     contents=renderContent();total=fields.length+(isAddition()?0:2);
@@ -215,7 +217,7 @@ Gemeinsame Faktoren: …">${escape(state.notes[prefix]||'')}</textarea><p class=
       wrap.querySelector('.field-feedback').textContent=ok?'✓ Richtig':'↺ Prüfen';
     });
     if(!isAddition()&&activeSection===3)for(const id of ['rectangle','chocolate']) {const el=document.getElementById(`${id}-feedback`);el.textContent=result[id]?'✓ Richtig!':'↺ Überprüfe diese Zeichnung und versuche es noch einmal.';el.className=`special-feedback ${result[id]?'is-correct':'is-incorrect'}`;}
-    if(activeSection===4)for(const id of ['a','b']){const wrong=lineConfig[id].targets.filter((v,i)=>!result[`4${id}-${i}`]);const el=document.getElementById(`line-feedback-${id}`);el.textContent=wrong.length?`↺ Überprüfe die Position von: ${wrong.map(decimal).join(' · ')}.`:'✓ Alle Zahlen sind richtig eingetragen.';el.className=`special-feedback ${wrong.length?'is-incorrect':'is-correct'}`;}
+    if(!isAddition()&&activeSection===4)for(const id of ['a','b']){const wrong=lineConfig[id].targets.filter((v,i)=>!result[`4${id}-${i}`]);const el=document.getElementById(`line-feedback-${id}`);el.textContent=wrong.length?`↺ Überprüfe die Position von: ${wrong.map(decimal).join(' · ')}.`:'✓ Alle Zahlen sind richtig eingetragen.';el.className=`special-feedback ${wrong.length?'is-incorrect':'is-correct'}`;}
     const right=Object.values(result).filter(Boolean).length;
 
     document.getElementById('results').innerHTML=`<div class="results-card ${right===total?'perfect':''}"><span class="results-icon" aria-hidden="true">${right===total?'✳':'↗'}</span><div><p class="eyebrow">DEIN ERGEBNIS · KAPITEL ${activeSection}</p><h2>${right===total?'Alles richtig! Gut gemacht.':`${right} von ${total} Antworten richtig`}</h2><p>${right===total?'Du hast dieses Kapitel geschafft.':'Fehler gehören zum Lernen. Überarbeite die markierten Antworten und prüfe sie noch einmal.'}</p></div></div>`;
